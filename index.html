@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>오늘 점심 뭐 먹지? | 막내 사원 AI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35;
+            --primary-light: #FF9E7D;
+            --bg: #FFF8F0;
+            --text: #5C3D2E;
+            --card-bg: #FFFFFF;
+            --white: #FFFFFF;
+            --shadow: 0 10px 20px rgba(92, 61, 46, 0.1);
+            
+            /* Category Colors */
+            --cat-kor: #FF4D4D;
+            --cat-chi: #FFD93D;
+            --cat-jap: #4D96FF;
+            --cat-wes: #6BCB77;
+            --cat-snack: #F0A500;
+            --cat-health: #9DC08B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            scroll-behavior: smooth;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* --- Header Section --- */
+        header {
+            text-align: center;
+            padding: 60px 0 40px;
+            background: linear-gradient(180deg, #ffe0cc 0%, var(--bg) 100%);
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        #timer-box {
+            display: inline-block;
+            background: var(--white);
+            padding: 12px 24px;
+            border-radius: 50px;
+            box-shadow: var(--shadow);
+            font-weight: 700;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- Filter Chips --- */
+        .filter-section {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .filter-title {
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .chips-container {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            padding: 10px 20px;
+            border-radius: 30px;
+            background: var(--white);
+            border: 1px solid #ddd;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .chip.active {
+            background: var(--primary);
+            color: var(--white);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(255, 107, 53, 0.3);
+        }
+
+        /* --- Menu Grid --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin-bottom: 80px;
+        }
+
+        .menu-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.05);
+            animation: fadeIn 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .menu-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(92, 61, 46, 0.15);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+
+        .emoji {
+            font-size: 2.5rem;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .menu-name {
+            font-size: 1.4rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .rating {
+            color: #FFB100;
+        }
+
+        .speed-badge {
+            background: #eee;
+            color: #666;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        .speed-badge.fast {
+            background: #ffecec;
+            color: #ff4d4d;
+        }
+
+        .tag-container {
+            display: flex;
+            gap: 5px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            color: #888;
+            background: #f0f0f0;
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .comment {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: #666;
+            margin-bottom: 20px;
+            flex-grow: 1;
+            border-left: 3px solid var(--primary-light);
+        }
+
+        .map-btn {
+            display: block;
+            text-align: center;
+            background: var(--text);
+            color: var(--white);
+            text-decoration: none;
+            padding: 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: background 0.3s;
+        }
+
+        .map-btn:hover {
+            background: #000;
+        }
+
+        /* --- Trends Section --- */
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .trend-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 80px;
+            align-items: center; /* 변경: 하단 정렬에서 중앙 정렬로 */
+        }
+
+        .trend-card {
+            flex: 1;
+            background: var(--white);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: var(--shadow);
+            position: relative;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .trend-card.rank-1 {
+            flex: 1.2;
+            padding: 40px 25px;
+            border: 3px solid #FFD700;
+            transform: scale(1.05); /* 1등 강조 */
+            z-index: 2;
+        }
+
+        .rank-badge {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background: #333;
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+        }
+
+        .rank-1 .rank-badge { background: #FFD700; color: #000; font-size: 1.2rem; }
+        .rank-2 .rank-badge { background: #C0C0C0; color: #000; }
+        .rank-3 .rank-badge { background: #CD7F32; color: #fff; }
+
+        /* --- Roulette Section --- */
+        .roulette-section {
+            background: var(--text);
+            color: var(--white);
+            padding: 80px 20px;
+            border-radius: 40px;
+            text-align: center;
+            margin-bottom: 80px;
+        }
+
+        #roulette-display {
+            font-size: 3rem;
+            font-weight: 900;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px 0;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            color: var(--primary-light);
+            text-shadow: 0 0 10px rgba(255,158,125,0.5);
+        }
+
+        .roulette-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 10px 0 #d35400;
+            transition: all 0.1s;
+        }
+
+        .roulette-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 6px 0 #d35400;
+        }
+
+        #roulette-comment {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            min-height: 1.5em;
+        }
+
+        .roulette-result-btn {
+            margin-top: 20px;
+            display: inline-block;
+            background: #fff;
+            color: var(--text);
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        /* --- Footer --- */
+        footer {
+            text-align: center;
+            padding: 60px 20px;
+            border-top: 1px solid #eee;
+            color: #888;
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 1024px) {
+            .menu-grid { grid-template-columns: repeat(2, 1fr); }
+            .trend-container { flex-direction: column; align-items: stretch; gap: 30px; }
+            .trend-card.rank-1 { flex: 1; padding: 25px; transform: scale(1); }
+        }
+
+        @media (max-width: 600px) {
+            .menu-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2.2rem; }
+            .chips-container { display: grid; grid-template-columns: 1fr 1fr; }
+            #roulette-display { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="container">
+        <h1 id="main-title">오늘 점심 뭐 먹지?</h1>
+        <p class="subtitle">매일 12시의 공포, 막내가 해결해드립니다 🏃‍♂️💨</p>
+        <div id="timer-box">시간 계산 중...</div>
+    </div>
+</header>
+
+<main class="container">
+    <!-- Filter Section -->
+    <section class="filter-section">
+        <p class="filter-title">지금 선배님의 상태는?</p>
+        <div class="chips-container">
+            <button class="chip active" data-type="전체" onclick="filterMenu('전체')">📍 전체 보기</button>
+            <button class="chip" data-type="해장" onclick="filterMenu('해장')">😵‍💫 어제 회식했어요</button>
+            <button class="chip" data-type="격식" onclick="filterMenu('격식')">👔 팀장님 모셔야 해요</button>
+            <button class="chip" data-type="가성비" onclick="filterMenu('가성비')">☔ 밖에 나가기 싫어요</button>
+            <button class="chip" data-type="스트레스" onclick="filterMenu('스트레스')">🔥 스트레스 폭발</button>
+        </div>
+    </section>
+
+    <!-- Menu Grid -->
+    <section id="menu-section" class="menu-grid">
+        <!-- Cards will be injected by JS -->
+    </section>
+
+    <!-- Trends Section (Order fixed to 1-2-3) -->
+    <section>
+        <h2 class="section-title">🔥 요즘 직장인 인기 메뉴 TOP 3</h2>
+        <div class="trend-container">
+            <div class="trend-card rank-1">
+                <div class="rank-badge">1</div>
+                <div style="font-size: 4rem;">🥩</div>
+                <h3>제육볶음</h3>
+                <p style="color: #666; font-size: 1rem; margin-top: 10px; font-weight: 700;">"직장인 소울푸드 부동의 1위"</p>
+            </div>
+            <div class="trend-card rank-2">
+                <div class="rank-badge">2</div>
+                <div style="font-size: 3rem;">🥘</div>
+                <h3>김치찌개</h3>
+                <p style="color: #666; font-size: 0.9rem; margin-top: 10px;">"역시 구관이 명관, 안정적인 선택"</p>
+            </div>
+            <div class="trend-card rank-3">
+                <div class="rank-badge">3</div>
+                <div style="font-size: 3rem;">🍣</div>
+                <h3>연어덮밥</h3>
+                <p style="color: #666; font-size: 0.9rem; margin-top: 10px;">"가볍게 즐기는 프리미엄의 맛"</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Roulette Section -->
+    <section class="roulette-section">
+        <h2 class="section-title" style="color: #fff;">결정장애 심한 당신을 위한 점심 룰렛 🎰</h2>
+        <div id="roulette-display">? ? ?</div>
+        <button id="roulette-btn" class="roulette-btn" onclick="spinRoulette()">룰렛 돌리기</button>
+        <div id="roulette-comment"></div>
+        <div id="roulette-result-link"></div>
+    </section>
+</main>
+
+<footer>
+    <div class="container">
+        <p>© 2025 점심선택장애자협회 | 본 서비스의 결과는 법적 효력이 있습니다 (없습니다)</p>
+        <p style="margin-top: 10px;">Powered by 막내의 발품 🦶</p>
+    </div>
+</footer>
+
+<script>
+    // --- Data ---
+    const menuData = [
+        { id: 1, name: "된장찌개", category: "한식", price: "7,000원", kcal: "450kcal", satisfaction: 4, speed: "⚡빠름", situation: ["해장", "가성비"], comment: "엄마가 해준 그 맛. 속 풀릴 때 정답.", query: "포항+남구+된장찌개", emoji: "🍲" },
+        { id: 2, name: "제육볶음", category: "한식", price: "8,500원", kcal: "650kcal", satisfaction: 5, speed: "보통", situation: ["스트레스"], comment: "매콤 달콤 밥도둑. 스트레스 받은 날 이거지.", query: "포항+남구+제육볶음", emoji: "🥩" },
+        { id: 3, name: "순대국", category: "한식", price: "10,000원", kcal: "550kcal", satisfaction: 5, speed: "⚡빠름", situation: ["해장"], comment: "국물 한 입에 어제 먹은 술이 싹 내려갑니다.", query: "포항+남구+순대국", emoji: "🥣" },
+        { id: 4, name: "비빔밥", category: "한식", price: "8,000원", kcal: "550kcal", satisfaction: 4, speed: "⚡빠름", situation: ["가성비", "해장"], comment: "야채 듬뿍, 죄책감 없는 한 끼.", query: "포항+남구+비빔밥", emoji: "🥗" },
+        { id: 5, name: "김치찌개", category: "한식", price: "7,500원", kcal: "500kcal", satisfaction: 4, speed: "⚡빠름", situation: ["스트레스", "해장"], comment: "뜨끈한 국물에 밥 말아 먹으면 세상 부러울 게 없음.", query: "포항+남구+김치찌개", emoji: "🥘" },
+        { id: 6, name: "짜장면", category: "중식", price: "7,000원", kcal: "700kcal", satisfaction: 4, speed: "⚡빠름", situation: ["가성비"], comment: "7천 원의 행복. 이 가성비를 이길 자 누구?", query: "포항+남구+짜장면", emoji: "🥢" },
+        { id: 7, name: "짬뽕", category: "중식", price: "8,000원", kcal: "550kcal", satisfaction: 4, speed: "보통", situation: ["해장", "스트레스"], comment: "얼큰한 국물이 어젯밤 흔적을 지워줍니다.", query: "포항+남구+짬뽕", emoji: "🍜" },
+        { id: 8, name: "마파두부덮밥", category: "중식", price: "9,000원", kcal: "600kcal", satisfaction: 4, speed: "⚡빠름", situation: ["스트레스"], comment: "혀가 얼얼, 머리가 멍멍, 스트레스가 뿅뿅.", query: "포항+남구+마파두부", emoji: "🍚" },
+        { id: 9, name: "연어덮밥", category: "일식", price: "11,000원", kcal: "500kcal", satisfaction: 3, speed: "⚡빠름", situation: ["가성비"], comment: "연어는 배신하지 않는다. 오늘도 믿고 먹는 맛.", query: "포항+남구+연어덮밥", emoji: "🍣" },
+        { id: 10, name: "돈카츠", category: "일식", price: "10,000원", kcal: "750kcal", satisfaction: 4, speed: "보통", situation: ["스트레스"], comment: "바삭 소리가 ASMR. 씹는 순간 현타 사라짐.", query: "포항+남구+돈카츠", emoji: "🍱" },
+        { id: 11, name: "초밥런치세트", category: "일식", price: "15,000원", kcal: "500kcal", satisfaction: 3, speed: "보통", situation: ["격식"], comment: "팀장님과 점심이면 여기. 분위기와 맛 둘 다 잡음.", query: "포항+남구+초밥", emoji: "🍵" },
+        { id: 12, name: "파스타", category: "양식", price: "11,000원", kcal: "650kcal", satisfaction: 3, speed: "보통", situation: ["격식"], comment: "면 좋아하는 선배님, 오늘은 포항에서 이탈리아 느껴보시죠.", query: "포항+남구+파스타", emoji: "🍝" },
+        { id: 13, name: "햄버거세트", category: "양식", price: "9,500원", kcal: "850kcal", satisfaction: 4, speed: "⚡빠름", situation: ["가성비", "스트레스"], comment: "혼자 버거 때리고 낮잠 자는 게 진정한 승리자.", query: "포항+남구+햄버거", emoji: "🍔" },
+        { id: 14, name: "스테이크", category: "양식", price: "25,000원", kcal: "700kcal", satisfaction: 4, speed: "🐢느림", situation: ["격식"], comment: "외부 손님 오셨을 때 꺼내는 비장의 카드.", query: "포항+남구+스테이크", emoji: "🍽️" },
+        { id: 15, name: "떡볶이+튀김", category: "분식", price: "6,000원", kcal: "600kcal", satisfaction: 3, speed: "⚡빠름", situation: ["가성비", "스트레스"], comment: "6천 원으로 행복 구매 가능. 가성비의 끝판왕.", query: "포항+남구+떡볶이", emoji: "🍢" },
+        { id: 16, name: "김밥+라면", category: "분식", price: "6,500원", kcal: "700kcal", satisfaction: 4, speed: "⚡빠름", situation: ["가성비", "해장"], comment: "대한민국 직장인 콤보 국가대표. 이유는 묻지 마세요.", query: "포항+남구+김밥", emoji: "🍙" },
+        { id: 17, name: "샐러드볼", category: "건강식", price: "9,000원", kcal: "350kcal", satisfaction: 2, speed: "⚡빠름", situation: ["가성비"], comment: "어제 먹은 술과 안주를 오늘 씻어내는 중.", query: "포항+남구+샐러드", emoji: "🥗" },
+        { id: 18, name: "닭가슴살도시락", category: "건강식", price: "8,500원", kcal: "400kcal", satisfaction: 3, speed: "⚡빠름", situation: ["가성비"], comment: "운동하시는 대리님 전용. 몸은 정직합니다.", query: "포항+남구+닭가슴살", emoji: "🐔" }
+    ];
+
+    const categoryColors = {
+        "한식": "var(--cat-kor)",
+        "중식": "var(--cat-chi)",
+        "일식": "var(--cat-jap)",
+        "양식": "var(--cat-wes)",
+        "분식": "var(--cat-snack)",
+        "건강식": "var(--cat-health)"
+    };
+
+    const rouletteComments = [
+        "운명이 정했습니다. 거부권 없음.",
+        "이의 신청은 접수되지 않습니다.",
+        "선배님, 여기가 오늘의 답입니다.",
+        "막내가 책임지겠습니다. (안 짐)",
+        "본 결과는 법적 효력이 있습니다 (없습니다)",
+        "고민 끝, 맛집 시작!"
+    ];
+
+    // --- Time Display ---
+    function updateTimer() {
+        const now = new Date();
+        const h = now.getHours();
+        const m = now.getMinutes();
+        const timeStr = `${h}:${m < 10 ? '0' + m : m}`;
+        let status = "";
+
+        if (h < 11) status = "선배님, 아직 일하실 시간입니다... 좀 이따 봐요!";
+        else if (h === 11 && m < 30) status = `지금 ${timeStr} — 포항 맛집 검색할 시간!`;
+        else if (h === 11 && m >= 30 && h < 12) status = `지금 ${timeStr} — 점심시간 ${60 - m}분 전!`;
+        else if (h === 12) status = `지금 ${timeStr} — 피크 타임! 빨리 고르십쇼!`;
+        else if (h >= 13) status = `벌써 ${timeStr}인데… 아직 안 드셨으면 기운 빠져요!`;
+        else status = `지금 ${timeStr} — 점심 맛있게 드세요!`;
+
+        document.getElementById('timer-box').innerText = status;
+    }
+    setInterval(updateTimer, 1000);
+    updateTimer();
+
+    // --- Render Cards ---
+    function renderMenu(filter = "전체") {
+        const grid = document.getElementById('menu-section');
+        grid.innerHTML = "";
+        
+        const filtered = filter === "전체" 
+            ? menuData 
+            : menuData.filter(m => m.situation.includes(filter));
+
+        filtered.forEach((menu, index) => {
+            const card = document.createElement('div');
+            card.className = 'menu-card';
+            card.style.animationDelay = `${index * 0.05}s`;
+            
+            const stars = "★".repeat(menu.satisfaction) + "☆".repeat(5 - menu.satisfaction);
+            const isFast = menu.speed.includes("빠름");
+
+            card.innerHTML = `
+                <div class="card-header">
+                    <span class="emoji">${menu.emoji}</span>
+                    <span class="badge" style="background:${categoryColors[menu.category]}">${menu.category}</span>
+                </div>
+                <h3 class="menu-name">${menu.name}</h3>
+                <div class="info-row">
+                    <span>가격: <b>${menu.price}</b></span>
+                    <span>${menu.kcal}</span>
+                </div>
+                <div class="info-row">
+                    <span>포만감: <span class="rating">${stars}</span></span>
+                    <span class="speed-badge ${isFast ? 'fast' : ''}">${menu.speed}</span>
+                </div>
+                <div class="tag-container">
+                    ${menu.situation.map(s => `<span class="tag">#${s}</span>`).join('')}
+                </div>
+                <div class="comment">"${menu.comment}"</div>
+                <a href="https://www.google.com/maps/search/?api=1&query=${menu.query}" target="_blank" class="map-btn">📍 지도 보기</a>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    // --- Filtering ---
+    function filterMenu(type) {
+        const chips = document.querySelectorAll('.chip');
+        chips.forEach(c => {
+            if (c.getAttribute('data-type') === type) {
+                c.classList.add('active');
+            } else {
+                c.classList.remove('active');
+            }
+        });
+        renderMenu(type);
+    }
+
+    // --- Roulette Logic ---
+    let isSpinning = false;
+    function spinRoulette() {
+        if (isSpinning) return;
+        isSpinning = true;
+
+        const display = document.getElementById('roulette-display');
+        const commentBox = document.getElementById('roulette-comment');
+        const linkBox = document.getElementById('roulette-result-link');
+        const btn = document.getElementById('roulette-btn');
+
+        commentBox.innerText = "";
+        linkBox.innerHTML = "";
+        btn.innerText = "운명의 수레바퀴 가동 중...";
+
+        let counter = 0;
+        const spinInterval = setInterval(() => {
+            const randomMenu = menuData[Math.floor(Math.random() * menuData.length)];
+            display.innerText = `${randomMenu.emoji} ${randomMenu.name}`;
+            counter++;
+            
+            if (counter > 30) {
+                clearInterval(spinInterval);
+                const finalMenu = menuData[Math.floor(Math.random() * menuData.length)];
+                display.innerText = `${finalMenu.emoji} ${finalMenu.name}`;
+                display.style.transform = "scale(1.1)";
+                setTimeout(() => display.style.transform = "scale(1)", 200);
+
+                const randomComment = rouletteComments[Math.floor(Math.random() * rouletteComments.length)];
+                commentBox.innerText = randomComment;
+                
+                linkBox.innerHTML = `
+                    <a href="https://www.google.com/maps/search/?api=1&query=${finalMenu.query}" target="_blank" class="roulette-result-btn">
+                        📍 여기 어딘지 확인하기
+                    </a>
+                `;
+
+                btn.innerText = "다시 돌리기 (한 번만 더?)";
+                isSpinning = false;
+            }
+        }, 100);
+    }
+
+    // Initial Load
+    window.onload = () => {
+        renderMenu();
+    };
+</script>
+
+</body>
+</html>
